@@ -554,7 +554,11 @@ function renderUsCityMap(cities) {
     'Montreal|Quebec':[45.502,-73.567], 'Montreal|':[45.502,-73.567], 'Toronto|Ontario':[43.653,-79.383], 'Toronto|':[43.653,-79.383],
     'Calgary|Alberta':[51.045,-114.071], 'Calgary|':[51.045,-114.071], 'Edmonton|Alberta':[53.546,-113.494], 'Edmonton|':[53.546,-113.494],
     'London|Ontario':[42.984,-81.246], 'London|':[42.984,-81.246], 'Hamilton|Ontario':[43.255,-79.871], 'Hamilton|':[43.255,-79.871],
-    'Québec|Quebec':[46.814,-71.208], 'Vancouver|British Columbia':[49.283,-123.121], 'Fredericton|New Brunswick':[45.964,-66.644]
+    'Québec|Quebec':[46.814,-71.208], 'Vancouver|British Columbia':[49.283,-123.121], 'Fredericton|New Brunswick':[45.964,-66.644],
+    'Sydney|New South Wales':[-33.869,151.209], 'Sydney|Australia':[-33.869,151.209], 'Concord|New South Wales':[-33.847,151.102],
+    'Southport|':[-27.968,153.408], 'Melbourne|':[-37.814,144.963], 'Randwick|New South Wales':[-33.915,151.242],
+    'Brisbane|Queensland':[-27.47,153.026], 'Bedford Park|South Australia':[-35.023,138.569], 'Caulfield South|Victoria':[-37.895,145.024],
+    'Caulfield South|Australia':[-37.895,145.024], 'Birtinya|Queensland':[-26.744,153.13], 'Macquarie Park|New South Wales':[-33.781,151.122]
   };
   if (!window.L) { map.textContent = 'Map unavailable.'; return; }
   if (!usCityMapInstance) {
@@ -2348,9 +2352,11 @@ function setDashboardCountryScope(country) {
  const allTab=document.getElementById('all-dashboard-tab');
  const usTab=document.getElementById('us-dashboard-tab');
  const canadaTab=document.getElementById('canada-dashboard-tab');
+ const australiaTab=document.getElementById('australia-dashboard-tab');
  allTab.classList.toggle('is-active',!country); allTab.toggleAttribute('aria-current',!country);
  usTab.classList.toggle('is-active',country==='United States'); usTab.toggleAttribute('aria-current',country==='United States');
  canadaTab.classList.toggle('is-active',country==='Canada'); canadaTab.toggleAttribute('aria-current',country==='Canada');
+ australiaTab.classList.toggle('is-active',country==='Australia'); australiaTab.toggleAttribute('aria-current',country==='Australia');
  if(dashboardExport)dashboardExport.href=`/api/inconsistency/export-excel${dashboardFilterQuery()}`;
  dashboardFilterError.hidden=true;
  Promise.all([loadOverview(),renderGroupedLandscape()]).catch((error)=>{dashboardFilterError.textContent=`Could not refresh the dashboard. Reload the page to retry. ${error.message}`;dashboardFilterError.hidden=false;});
@@ -2358,4 +2364,5 @@ function setDashboardCountryScope(country) {
 document.getElementById('all-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope(''));
 document.getElementById('us-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('United States'));
 document.getElementById('canada-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('Canada'));
+document.getElementById('australia-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('Australia'));
 setDashboardCountryScope(dashboardCountryScope);
