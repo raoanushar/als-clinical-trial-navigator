@@ -1501,10 +1501,38 @@ function buildTargetingResults(dataset) {
 }
 
 function filterDashboardDataset(dataset, searchParams) {
-  if (searchParams.get("ongoingOnly") !== "true") return dataset;
+  let trials = dataset.trials;
   const statuses = new Set(["Recruiting", "Active Not Recruiting", "Not Yet Recruiting", "Available"]);
-  const trials = dataset.trials.filter((trial) => statuses.has(trial.status));
+  if (searchParams.get("ongoingOnly") === "true") trials = trials.filter((trial) => statuses.has(trial.status));
+  const country = String(searchParams.get("country") || "").trim();
+  if (country) trials = trials.filter((trial) => (trial.locations || []).some((location) => location.country === country));
   return { ...dataset, trials, totalIndexed: trials.length };
+}
+
+async function buildInterventionLandscape(dataset) {
+  const source = JSON.parse(await fs.readFile(path.join(ROOT_DIR, "reports", "intervention-landscape", "parent-groups.json"), "utf8"));
+  const includedIds = new Set(dataset.trials.map((trial) => trial.nctId));
+  const groups = {};
+
+  for (const [key, group] of Object.entries(source.groups || {})) {
+    const parents = (group.parents || []).map((parent) => {
+      const subcategories = (parent.subcategories || []).map((subcategory) => ({
+        ...subcategory,
+        trialIds: (subcategory.trialIds || []).filter((id) => includedIds.has(id)),
+      })).filter((subcategory) => subcategory.trialIds.length);
+      return {
+        ...parent,
+        subcategories,
+        trialIds: [...new Set(subcategories.flatMap((subcategory) => subcategory.trialIds))],
+      };
+    }).filter((parent) => parent.trialIds.length);
+    groups[key] = {
+      ...group,
+      parents,
+      total: new Set(parents.flatMap((parent) => parent.trialIds)).size,
+    };
+  }
+  return { ...source, groups };
 }
 
 function targetingFindingCategory(finding) {
@@ -1631,6 +1659,7 @@ function buildStats(trials) {
 
   const cityMap = new Map();
   const usCityMap = new Map();
+  const internationalCountryMap = new Map();
   for (const trial of trials) {
     for (const city of trial.cities) {
       cityMap.set(city, (cityMap.get(city) || 0) + 1);
@@ -1642,6 +1671,12 @@ function buildStats(trials) {
     );
     for (const cityKey of citiesInTrial) {
       usCityMap.set(cityKey, (usCityMap.get(cityKey) || 0) + 1);
+    }
+    const internationalCountries = new Set((trial.locations || [])
+      .map((location) => location.country)
+      .filter((country) => country && country !== "United States"));
+    for (const country of internationalCountries) {
+      internationalCountryMap.set(country, (internationalCountryMap.get(country) || 0) + 1);
     }
   }
 
@@ -1657,6 +1692,10 @@ function buildStats(trials) {
       const [city, state] = cityKey.split("\u0000");
       return { city, state, count };
     });
+  const internationalCountryCounts = [...internationalCountryMap.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .slice(0, 8)
+    .map(([country, count]) => ({ country, count }));
 
   const newOpportunities = [...recentlyPostedTrials]
     .sort((left, right) => dateValue(right.firstPostedAt) - dateValue(left.firstPostedAt))
@@ -1714,6 +1753,7 @@ function buildStats(trials) {
     interventionThemes,
     topCities,
     topUsCities,
+    internationalCountryCounts,
     newOpportunities,
     recentUpdates,
     notifications,
@@ -3139,6 +3179,12 @@ const server = http.createServer(async (request, response) => {
       const trials = dataset.trials.filter(t => ids.has(t.nctId))
         .map(t => ({nctId:t.nctId,title:t.title,status:t.status,sponsor:t.sponsor,phase:t.phase}));
       json(response, 200, {trials, total:trials.length}); return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/dashboard/intervention-landscape") {
+      const dataset = filterDashboardDataset(await getDataset(), url.searchParams);
+      json(response, 200, await buildInterventionLandscape(dataset));
+      return;
     }
 
     if (url.pathname === "/api/saved-trials" && ["GET", "POST"].includes(request.method)) {

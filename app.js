@@ -27,8 +27,12 @@ const dashboardActiveOnly = document.getElementById("dashboard-active-only");
 const dashboardExport = document.getElementById("dashboard-export");
 const dashboardFilterError = document.getElementById("dashboard-filter-error");
 dashboardActiveOnly.checked = sessionStorage.getItem("dashboard_ongoing_only") !== "false";
+let dashboardCountryScope = sessionStorage.getItem("dashboard_country_scope") || "";
+window.dashboardCountryScope = dashboardCountryScope;
 function dashboardFilterQuery() {
-  return `?ongoingOnly=${dashboardActiveOnly.checked}`;
+  const params = new URLSearchParams({ ongoingOnly: String(dashboardActiveOnly.checked) });
+  if (dashboardCountryScope) params.set("country", dashboardCountryScope);
+  return `?${params}`;
 }
 if (dashboardExport) dashboardExport.href = `/api/inconsistency/export-excel${dashboardFilterQuery()}`;
 dashboardActiveOnly.addEventListener("change", async () => {
@@ -37,7 +41,7 @@ dashboardActiveOnly.addEventListener("change", async () => {
   dashboardFilterError.hidden = true;
   dashboardActiveOnly.disabled = true;
   try {
-    await loadOverview();
+    await Promise.all([loadOverview(), renderGroupedLandscape()]);
   } catch (error) {
     dashboardFilterError.textContent = `Could not refresh the dashboard. Reload the page to retry. ${error.message}`;
     dashboardFilterError.hidden = false;
@@ -420,7 +424,13 @@ async function fetchJson(url, options = {}) {
 
 function renderOverview(overview) {
   const stats = overview.stats;
-  document.getElementById('dashboard-top-cities').innerHTML=(stats.topCities||[]).map((city,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml(city.city)}</span><b>${city.count}</b></div>`).join('')||'<p class="subtle">No listed cities in this scope.</p>';
+  document.getElementById('dashboard-title').textContent = dashboardCountryScope ? 'US ALS Clinical Trial Landscape' : 'ALS Clinical Trial Landscape';
+  document.getElementById('dashboard-filter-help').textContent = dashboardCountryScope
+    ? 'Shows studies with at least one listed site in the United States. Studies may also have sites elsewhere. Turn off the status filter to include all recruitment statuses.'
+    : 'Includes recruiting, active—not recruiting, not yet recruiting, and available expanded-access records. Active—not recruiting studies are not accepting new participants. Turn off to show all statuses.';
+  document.getElementById('dashboard-top-cities').innerHTML=(stats.topUsCities||[]).map((city,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml([city.city,city.state].filter(Boolean).join(', '))}</span><b>${city.count}</b></div>`).join('')||'<p class="subtle">No listed US cities in this scope.</p>';
+  document.getElementById('dashboard-international-countries').innerHTML=(stats.internationalCountryCounts||[]).map((country,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml(country.country)}</span><button type="button" class="dashboard-country-count" data-dashboard-country="${escapeHtml(country.country)}" aria-label="View ${country.count} studies with sites in ${escapeHtml(country.country)}">${country.count}</button></div>`).join('')||'<p class="subtle">No listed sites outside the US in this scope.</p>';
+  document.querySelectorAll('[data-dashboard-country]').forEach((button)=>button.addEventListener('click',()=>window.openCountryDrawer(button.dataset.dashboardCountry, dashboardActiveOnly.checked)));
   const syncedAt = new Date(overview.syncedAt);
   syncTimestamp.textContent = overview.syncedAt && !Number.isNaN(syncedAt.getTime())
     ? syncedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
@@ -431,7 +441,7 @@ function renderOverview(overview) {
   renderStudyTypeHierarchy(studyTypeBreakdown, stats.studyTypeCounts || [], overview.totalIndexed);
   renderDashboardPie(phaseBreakdown, (stats.phaseCounts || []).map(item => ({...item, label: item.label === "Not applicable" ? "Not applicable*" : item.label})), "Interventional trials by phase", "trials", "trials");
   window.setupPhaseDrawer(phaseBreakdown, stats.phaseCounts || [], dashboardActiveOnly.checked);
-  const kpis = [[dashboardActiveOnly.checked ? "Ongoing ALS trials" : "All ALS trials", overview.totalIndexed], ["Recruiting now", stats.recruitingCount], ["Interventional", stats.phaseTotal], ["Posted in last 30 days", stats.postedLast30Days]];
+  const kpis = [[dashboardActiveOnly.checked ? (dashboardCountryScope ? "Ongoing US trials" : "Ongoing ALS trials") : (dashboardCountryScope ? "All US trials" : "All ALS trials"), overview.totalIndexed], ["Recruiting now", stats.recruitingCount], ["Interventional", stats.phaseTotal], ["Posted in last 30 days", stats.postedLast30Days]];
   document.getElementById("portal-kpis").innerHTML = kpis.map(([label, count], index) => `<article class="stat-card"><span>${label}</span>${index===3?`<button id="recent-trials-count" class="stat-count-link" type="button" aria-label="View ${count ?? 0} trials posted in the last 30 days"><strong>${count ?? "—"}</strong></button>`:`<strong>${count ?? "—"}</strong>`}</article>`).join("");
   renderDashboardBreakdown(document.getElementById("population-breakdown"), (stats.populationCounts || []).filter(group => group.label !== "No positive target identified"), stats.targetingScreenedCount || 0, "trials");
   window.setupPopulationDrawer(document.getElementById("population-breakdown"), (stats.populationCounts || []).filter(group => group.label !== "No positive target identified"), dashboardActiveOnly.checked);
@@ -2258,7 +2268,7 @@ checkAssistantVersion();window.addEventListener('focus',checkAssistantVersion);
 async function renderGroupedLandscape(){
  const target=document.getElementById('landscape-bars');
  try{
- const data=await fetchJson('/reports/intervention-landscape/parent-groups.json');
+ const data=await fetchJson(`/api/dashboard/intervention-landscape${dashboardFilterQuery()}`);
  const selections=[];
  const select=(label,ids)=>{const index=selections.length;selections.push({label,ids});return `data-intervention-selection="${index}"`;};
  const colors=['var(--navy)','var(--coral)','var(--tan)','var(--slate)','var(--ok)','var(--muted)'];
@@ -2279,4 +2289,18 @@ async function renderGroupedLandscape(){
  target.querySelectorAll('.intervention-collapse').forEach(button=>{button.onclick=()=>{const expanded=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!expanded));button.setAttribute('aria-label',button.getAttribute('aria-label').replace(expanded?'Collapse':'Expand',expanded?'Expand':'Collapse'));button.textContent=expanded?'›':'⌄';button.closest('.parent-detail').querySelector('.intervention-children').hidden=expanded;};});
  }catch(e){target.textContent='Grouped screening results are unavailable.';}
 }
-renderGroupedLandscape();
+function setDashboardCountryScope(country) {
+ dashboardCountryScope=country;
+ window.dashboardCountryScope=country;
+ if(country)sessionStorage.setItem("dashboard_country_scope",country);else sessionStorage.removeItem("dashboard_country_scope");
+ const allTab=document.getElementById('all-dashboard-tab');
+ const usTab=document.getElementById('us-dashboard-tab');
+ allTab.classList.toggle('is-active',!country); allTab.toggleAttribute('aria-current',!country);
+ usTab.classList.toggle('is-active',Boolean(country)); usTab.toggleAttribute('aria-current',Boolean(country));
+ if(dashboardExport)dashboardExport.href=`/api/inconsistency/export-excel${dashboardFilterQuery()}`;
+ dashboardFilterError.hidden=true;
+ Promise.all([loadOverview(),renderGroupedLandscape()]).catch((error)=>{dashboardFilterError.textContent=`Could not refresh the dashboard. Reload the page to retry. ${error.message}`;dashboardFilterError.hidden=false;});
+}
+document.getElementById('all-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope(''));
+document.getElementById('us-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('United States'));
+setDashboardCountryScope(dashboardCountryScope);

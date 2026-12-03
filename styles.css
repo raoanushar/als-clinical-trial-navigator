@@ -2365,6 +2365,9 @@ body.phase-panel-open .app-shell { margin-right:420px; }
 .population-gene-table button:focus-visible { outline:2px solid var(--slate); outline-offset:1px; }
 
 .population-gene-table .gene-include { color:var(--ok); font-weight:600; }
+.dashboard-country-count { border:0; border-radius:6px; background:transparent; color:var(--navy); cursor:pointer; font:inherit; font-weight:600; padding:4px 7px; }
+.dashboard-country-count:hover { background:var(--surface-muted); }
+.dashboard-country-count:focus-visible { outline:2px solid var(--slate); outline-offset:2px; }
 #placebo-breakdown,#registry-placebo-breakdown { display:grid; gap:12px; }
 #placebo-breakdown .status-legend-row,#placebo-breakdown .dashboard-breakdown-row,#registry-placebo-breakdown .dashboard-breakdown-row { cursor:pointer; padding:12px; border-radius:8px; }
 #placebo-breakdown .status-legend-row:hover,#placebo-breakdown .dashboard-breakdown-row:hover,#registry-placebo-breakdown .dashboard-breakdown-row:hover { background:var(--surface-muted); }
