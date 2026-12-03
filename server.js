@@ -1506,7 +1506,7 @@ function filterDashboardDataset(dataset, searchParams) {
   if (searchParams.get("ongoingOnly") === "true") trials = trials.filter((trial) => statuses.has(trial.status));
   const country = String(searchParams.get("country") || "").trim();
   if (country) trials = trials.filter((trial) => (trial.locations || []).some((location) => location.country === country));
-  return { ...dataset, trials, totalIndexed: trials.length };
+  return { ...dataset, trials, totalIndexed: trials.length, dashboardCountryScope: country };
 }
 
 async function buildInterventionLandscape(dataset) {
@@ -1571,7 +1571,7 @@ function matchesTargetPopulation(trial, label) {
 }
 
 
-function buildStats(trials) {
+function buildStats(trials, locationCountryScope = "") {
   const recruitingCount = trials.filter((trial) => trial.status === "Recruiting").length;
   const bostonCount = trials.filter((trial) => trial.cities.some((city) => city.toLowerCase() === "boston")).length;
   const now = Date.now();
@@ -1659,7 +1659,9 @@ function buildStats(trials) {
 
   const cityMap = new Map();
   const usCityMap = new Map();
+  const locationCityMap = new Map();
   const internationalCountryMap = new Map();
+  const locationCountryMap = new Map();
   for (const trial of trials) {
     for (const city of trial.cities) {
       cityMap.set(city, (cityMap.get(city) || 0) + 1);
@@ -1671,6 +1673,23 @@ function buildStats(trials) {
     );
     for (const cityKey of citiesInTrial) {
       usCityMap.set(cityKey, (usCityMap.get(cityKey) || 0) + 1);
+    }
+    const locationsInTrial = new Map();
+    for (const location of trial.locations || []) {
+      if (!location.city || (locationCountryScope && location.country !== locationCountryScope)) continue;
+      const cityKey = location.city.toLowerCase();
+      const current = locationsInTrial.get(cityKey);
+      if (!current || (!current.state && location.state)) {
+        locationsInTrial.set(cityKey, { city: location.city, state: location.state || "" });
+      }
+    }
+    for (const [cityKey, location] of locationsInTrial) {
+      const current = locationCityMap.get(cityKey) || { ...location, count: 0 };
+      locationCityMap.set(cityKey, { ...current, state: current.state || location.state, count: current.count + 1 });
+    }
+    const countriesInTrial = new Set((trial.locations || []).map((location) => location.country).filter(Boolean));
+    for (const country of countriesInTrial) {
+      locationCountryMap.set(country, (locationCountryMap.get(country) || 0) + 1);
     }
     const internationalCountries = new Set((trial.locations || [])
       .map((location) => location.country)
@@ -1695,6 +1714,13 @@ function buildStats(trials) {
   const internationalCountryCounts = [...internationalCountryMap.entries()]
     .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
     .slice(0, 8)
+    .map(([country, count]) => ({ country, count }));
+  const topLocationCities = [...locationCityMap.values()]
+    .sort((left, right) => right.count - left.count || left.city.localeCompare(right.city))
+    .slice(0, 8)
+    .map(({ city, state, count }) => ({ city, state, count }));
+  const locationCountryCounts = [...locationCountryMap.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
     .map(([country, count]) => ({ country, count }));
 
   const newOpportunities = [...recentlyPostedTrials]
@@ -1753,7 +1779,9 @@ function buildStats(trials) {
     interventionThemes,
     topCities,
     topUsCities,
+    topLocationCities,
     internationalCountryCounts,
+    locationCountryCounts,
     newOpportunities,
     recentUpdates,
     notifications,
@@ -3160,7 +3188,7 @@ const server = http.createServer(async (request, response) => {
     if (request.method === "GET" && url.pathname === "/api/overview") {
       const dataset = filterDashboardDataset(await getDataset(), url.searchParams);
       const agentStore = await hydrateAgentStoreFromReports(await readAgentStore());
-      const liveStats = buildStats(dataset.trials);
+      const liveStats = buildStats(dataset.trials, dataset.dashboardCountryScope);
       json(response, 200, {
         syncedAt: dataset.syncedAt,
         ctGovDataTimestamp: dataset.ctGovDataTimestamp,
