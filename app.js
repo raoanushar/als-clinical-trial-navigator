@@ -431,7 +431,7 @@ function renderOverview(overview) {
   document.getElementById('dashboard-filter-help').textContent = dashboardCountryScope
     ? `Shows studies with at least one listed site in ${scopeLabel}. Studies may also have sites elsewhere. Turn off the status filter to include all recruitment statuses.`
     : 'Includes recruiting, active—not recruiting, not yet recruiting, and available expanded-access records. Active—not recruiting studies are not accepting new participants. Turn off to show all statuses.';
-  document.getElementById('international-coverage-card').hidden = dashboardCountryScope === 'United States';
+  document.getElementById('international-coverage-card').hidden = Boolean(dashboardCountryScope);
   document.getElementById('dashboard-cities-title').textContent = `${dashboardCountryScope || 'US'} Cities with the Most Studies`;
   document.getElementById('international-coverage-title').textContent = `Studies with Sites Outside ${dashboardCountryScope || 'the US'}`;
   document.getElementById('dashboard-top-cities').innerHTML=scopedCities.map((city,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml([city.city,city.state].filter(Boolean).join(', '))}</span><b>${city.count}</b></div>`).join('')||'<p class="subtle">No listed cities in this scope.</p>';
