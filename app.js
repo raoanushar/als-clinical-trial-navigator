@@ -638,17 +638,17 @@ function renderStudyTypeHierarchy(container, items, total) {
   container.innerHTML='<div class="study-type-chart"></div>';
   renderDashboardPie(container.querySelector('.study-type-chart'),parents,'Study types','studies','studies');
   if(!interventional){window.setupStudyTypeDrawer(container,parents,[],dashboardActiveOnly.checked);return;}
-  const labels=['treatment','other purposes','purpose unspecified'];
+  const labels=['treatment','other interventions','awaiting AI grouping'];
   const selections=[];
  const select=(label,ids)=>{const index=selections.length;selections.push({label,ids});return `data-intervention-selection="${index}"`;};
  const colors=['var(--navy)','var(--coral)','var(--tan)'];
-  const parts=labels.map((key,index)=>({purpose:key==='other purposes'?'other':key==='purpose unspecified'?'unspecified':'treatment',label:key==='treatment'?'ALS treatments':key==='other purposes'?'Other interventions':'Unspecified',count:children.find(item=>item.label==='Interventional — '+key)?.count||0,color:colors[index]})).filter(item=>item.count);
+  const parts=labels.map((key,index)=>({purpose:`ai-${key}`,label:key==='treatment'?'ALS treatments':key==='other interventions'?'Other interventions':'Awaiting AI grouping',count:children.find(item=>item.label==='Interventional — '+key)?.count||0,color:colors[index]})).filter(item=>item.count);
   const row=container.querySelector('.status-legend-row');
   const group=document.createElement('div');
   group.className='study-interventional-group';
   row.replaceWith(group);
   group.appendChild(row);
-  group.insertAdjacentHTML('beforeend',`<div class="study-purpose-inline">${parts.map(item=>`<div class="study-purpose-inline-row"><span><i style="background:${item.color}"></i>${escapeHtml(item.label)}</span><span><b>${item.count}</b> <small>${Math.round(item.count/interventional*100)}%</small></span></div>`).join('')}<p class="study-purpose-inline-note">Other interventions study ALS diagnostics, device feasibility, supportive care, or basic science rather than treatment.</p></div>`);
+  group.insertAdjacentHTML('beforeend',`<div class="study-purpose-inline">${parts.map(item=>`<div class="study-purpose-inline-row"><span><i style="background:${item.color}"></i>${escapeHtml(item.label)}</span><span><b>${item.count}</b> <small>${Math.round(item.count/interventional*100)}%</small></span></div>`).join('')}<p class="study-purpose-inline-note">This interventional split uses the same AI grouping as What’s being studied.</p></div>`);
 
   window.setupStudyTypeDrawer(container,parents,parts,dashboardActiveOnly.checked);
 }

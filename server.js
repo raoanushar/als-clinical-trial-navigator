@@ -12,6 +12,9 @@ const { createReviewStore, buildReviewQueues, saveReview } = require("./review-p
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { TARGET_STATUSES, enrichDataset: enrichTargetingDataset } = require("./trial-targeting");
+const INTERVENTION_PARENT_GROUPS = require("./reports/intervention-landscape/parent-groups.json").groups;
+const AI_TREATMENT_IDS = new Set((INTERVENTION_PARENT_GROUPS.treatment?.parents || []).flatMap((parent) => parent.trialIds || []));
+const AI_OTHER_INTERVENTION_IDS = new Set((INTERVENTION_PARENT_GROUPS.other?.parents || []).flatMap((parent) => parent.trialIds || []));
 
 const STARTED_AT = new Date().toISOString();
 const ASSISTANT_VERSION = "conversation-v3";
@@ -1604,11 +1607,8 @@ function buildStats(trials, locationCountries = null) {
 
   const studyTypeMap = new Map();
   for (const trial of trials) {
-    const purpose = String(trial.primaryPurpose || "").trim();
     const label = trial.studyType === "Interventional"
-      ? (purpose.toLowerCase() === "treatment" ? "Interventional — treatment"
-        : !purpose || /^(unknown|n\/a|na)$/i.test(purpose) ? "Interventional — purpose unspecified"
-        : "Interventional — other purposes")
+      ? `Interventional — ${aiInterventionGrouping(trial.nctId)}`
       : trial.studyType || "Unknown";
     studyTypeMap.set(label, (studyTypeMap.get(label) || 0) + 1);
   }
@@ -1791,6 +1791,12 @@ function buildStats(trials, locationCountries = null) {
     recentUpdates,
     notifications,
   };
+}
+
+function aiInterventionGrouping(nctId) {
+  if (AI_TREATMENT_IDS.has(nctId)) return "treatment";
+  if (AI_OTHER_INTERVENTION_IDS.has(nctId)) return "other interventions";
+  return "awaiting AI grouping";
 }
 
 function summarizeIntervention(name) {
@@ -3260,6 +3266,7 @@ const server = http.createServer(async (request, response) => {
       const type=url.searchParams.get('studyType')||'';
       const purpose=url.searchParams.get('purpose')||'';
       const trials=dataset.trials.filter(t=>!type||t.studyType===type).filter(t=>{
+        if (purpose.startsWith('ai-')) return aiInterventionGrouping(t.nctId) === purpose.slice(3);
         const value=String(t.primaryPurpose||'').trim();
         const category=!value||/^(unknown|n\/a|na)$/i.test(value)?'unspecified':value.toLowerCase()==='treatment'?'treatment':'other';
         return !purpose||category===purpose;
