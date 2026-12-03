@@ -1684,6 +1684,10 @@ details.cluster-rule-group[open] > summary strong::before {
     grid-template-columns: 1fr;
   }
 
+  .dashboard-location-stack {
+    grid-column: auto;
+  }
+
   .opportunity-grid {
     grid-template-columns: 1fr;
   }
@@ -1785,6 +1789,7 @@ input,select,textarea { color:var(--navy); background:var(--surface); border-col
 .portal-review-banner { display:block; width:100%; padding:16px 20px; text-align:left; background:var(--blush); color:var(--coral-text); border:1px solid var(--blush-line); border-radius:var(--radius-inner); cursor:pointer; }
 .dashboard-grid { gap:18px; }
 .dashboard-grid .content-card { padding:22px; min-width:0; }
+.dashboard-location-stack { grid-column:2; }
 .dashboard-grid .eyebrow { color:var(--muted); font-size:10px; margin-bottom:8px; }
 .dashboard-card-note { font-size:11px; line-height:1.5; }
 .status-pie-layout { grid-template-columns:140px minmax(0,1fr); gap:16px; }
