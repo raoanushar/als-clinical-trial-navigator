@@ -2337,11 +2337,11 @@ async function renderGroupedLandscape(){
  const colors=['var(--navy)','var(--coral)','var(--tan)','var(--slate)','var(--ok)','var(--muted)'];
  target.innerHTML=['treatment','other'].map(key=>{
  const group=data.groups[key],total=group.total;
- // Demo-only visibility; original classifications and totals remain in parent-groups.json.
  const hiddenCategories=new Set(['Traditional Chinese medicine oral preparation']);
- const visibleParents=group.parents.filter(p=>p.label!=='Undisclosed modality').map(p=>{
+ const displayLabel=label=>label==='Undisclosed modality'?'Treatment modality not disclosed':label;
+ const visibleParents=group.parents.map(p=>{
   const subcategories=p.subcategories.filter(c=>!hiddenCategories.has(c.label));
-  return {...p,subcategories,trialIds:[...new Set(subcategories.flatMap(c=>c.trialIds))]};
+  return {...p,label:displayLabel(p.label),subcategories:subcategories.map(c=>({...c,label:displayLabel(c.label)})),trialIds:[...new Set(subcategories.flatMap(c=>c.trialIds))]};
  }).filter(p=>p.trialIds.length);
  const row=(label,count,color,child=false)=>`<span class="parent-row ${child?'parent-child':''}"><span>${escapeHtml(label)}</span><span class="parent-track"><i style="width:${count/total*100}%;background:${color}"></i></span><b>${count}</b></span>`;
  const groupButton=(p,i)=>`<button type="button" class="intervention-select" ${select(p.label,p.trialIds)}>${row(p.label,p.trialIds.length,colors[i])}</button>`;
