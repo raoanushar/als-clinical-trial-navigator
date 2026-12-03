@@ -7,7 +7,8 @@
  function endpoint(selection){
  const params=new URLSearchParams({ongoingOnly:String(ongoing)});
  const country=window.dashboardCountryScope || '';
- if(country)params.set('country',country);
+ const region=window.dashboardRegionScope || '';
+ if(region)params.set('region',region); else if(country)params.set('country',country);
  const {type,label,values}=selection;
  if(type==='placebo'||type==='registry-placebo'){params.set('placebo',label);if(type==='registry-placebo')params.set('source','ctgov');}
  else if(type==='phase')params.set('phase',label);

@@ -36,6 +36,9 @@ const REPORTS_DIR = path.join(STORAGE_DIR, "reports");
 const CTG_STUDIES_URL = "https://clinicaltrials.gov/api/v2/studies";
 const CTG_VERSION_URL = "https://clinicaltrials.gov/api/v2/version";
 const DEFAULT_CONDITION = "ALS";
+const EUROPEAN_COUNTRIES = new Set([
+  "Albania", "Andorra", "Austria", "Belarus", "Belgium", "Bosnia and Herzegovina", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Czech Republic", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Iceland", "Ireland", "Italy", "Kosovo", "Latvia", "Liechtenstein", "Lithuania", "Luxembourg", "Malta", "Moldova", "Monaco", "Montenegro", "Netherlands", "North Macedonia", "Norway", "Poland", "Portugal", "Romania", "San Marino", "Serbia", "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland", "Ukraine", "United Kingdom"
+]);
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const ENV_FILE = path.join(ROOT_DIR, ".env");
 const DEFAULT_NEW_YORK_CHAT_MODEL = process.env.OPENAI_CHAT_MODEL || "gpt-5.4-mini";
@@ -1505,8 +1508,10 @@ function filterDashboardDataset(dataset, searchParams) {
   const statuses = new Set(["Recruiting", "Active Not Recruiting", "Not Yet Recruiting", "Available"]);
   if (searchParams.get("ongoingOnly") === "true") trials = trials.filter((trial) => statuses.has(trial.status));
   const country = String(searchParams.get("country") || "").trim();
-  if (country) trials = trials.filter((trial) => (trial.locations || []).some((location) => location.country === country));
-  return { ...dataset, trials, totalIndexed: trials.length, dashboardCountryScope: country };
+  const region = String(searchParams.get("region") || "").trim();
+  const locationCountries = region === "Europe" ? EUROPEAN_COUNTRIES : country ? new Set([country]) : null;
+  if (locationCountries) trials = trials.filter((trial) => (trial.locations || []).some((location) => locationCountries.has(location.country)));
+  return { ...dataset, trials, totalIndexed: trials.length, dashboardCountryScope: country || region, dashboardLocationCountries: locationCountries };
 }
 
 async function buildInterventionLandscape(dataset) {
@@ -1571,7 +1576,7 @@ function matchesTargetPopulation(trial, label) {
 }
 
 
-function buildStats(trials, locationCountryScope = "") {
+function buildStats(trials, locationCountries = null) {
   const recruitingCount = trials.filter((trial) => trial.status === "Recruiting").length;
   const bostonCount = trials.filter((trial) => trial.cities.some((city) => city.toLowerCase() === "boston")).length;
   const now = Date.now();
@@ -1676,7 +1681,7 @@ function buildStats(trials, locationCountryScope = "") {
     }
     const locationsInTrial = new Map();
     for (const location of trial.locations || []) {
-      if (!location.city || (locationCountryScope && location.country !== locationCountryScope)) continue;
+      if (!location.city || (locationCountries && !locationCountries.has(location.country))) continue;
       const cityKey = location.city.toLowerCase();
       const current = locationsInTrial.get(cityKey);
       if (!current || (!current.state && location.state)) {
@@ -3188,7 +3193,7 @@ const server = http.createServer(async (request, response) => {
     if (request.method === "GET" && url.pathname === "/api/overview") {
       const dataset = filterDashboardDataset(await getDataset(), url.searchParams);
       const agentStore = await hydrateAgentStoreFromReports(await readAgentStore());
-      const liveStats = buildStats(dataset.trials, dataset.dashboardCountryScope);
+      const liveStats = buildStats(dataset.trials, dataset.dashboardLocationCountries);
       json(response, 200, {
         syncedAt: dataset.syncedAt,
         ctGovDataTimestamp: dataset.ctGovDataTimestamp,

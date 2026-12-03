@@ -29,9 +29,11 @@ const dashboardFilterError = document.getElementById("dashboard-filter-error");
 dashboardActiveOnly.checked = sessionStorage.getItem("dashboard_ongoing_only") !== "false";
 let dashboardCountryScope = sessionStorage.getItem("dashboard_country_scope") || "";
 window.dashboardCountryScope = dashboardCountryScope;
+window.dashboardRegionScope = dashboardCountryScope === "Europe" ? "Europe" : "";
 function dashboardFilterQuery() {
   const params = new URLSearchParams({ ongoingOnly: String(dashboardActiveOnly.checked) });
-  if (dashboardCountryScope) params.set("country", dashboardCountryScope);
+  if (dashboardCountryScope === "Europe") params.set("region", "Europe");
+  else if (dashboardCountryScope) params.set("country", dashboardCountryScope);
   return `?${params}`;
 }
 if (dashboardExport) dashboardExport.href = `/api/inconsistency/export-excel${dashboardFilterQuery()}`;
@@ -425,11 +427,12 @@ async function fetchJson(url, options = {}) {
 function renderOverview(overview) {
   const stats = overview.stats;
   const scopeLabel = dashboardCountryScope || 'All';
+  const scopeDescription = dashboardCountryScope === 'Europe' ? 'at least one listed site in Europe' : `at least one listed site in ${scopeLabel}`;
   const scopedCities = dashboardCountryScope ? (stats.topLocationCities || []) : (stats.topUsCities || []);
   const coverageCountries = (stats.locationCountryCounts || []).filter((item) => item.country !== (dashboardCountryScope || 'United States')).slice(0, 8);
   document.getElementById('dashboard-title').textContent = dashboardCountryScope ? `${scopeLabel} ALS Clinical Trial Landscape` : 'ALS Clinical Trial Landscape';
   document.getElementById('dashboard-filter-help').textContent = dashboardCountryScope
-    ? `Shows studies with at least one listed site in ${scopeLabel}. Studies may also have sites elsewhere. Turn off the status filter to include all recruitment statuses.`
+    ? `Shows studies with ${scopeDescription}. Studies may also have sites elsewhere. Turn off the status filter to include all recruitment statuses.`
     : 'Includes recruiting, active—not recruiting, not yet recruiting, and available expanded-access records. Active—not recruiting studies are not accepting new participants. Turn off to show all statuses.';
   document.getElementById('international-coverage-card').hidden = Boolean(dashboardCountryScope);
   document.getElementById('dashboard-cities-title').textContent = `${dashboardCountryScope || 'US'} Cities with the Most Studies`;
@@ -558,7 +561,11 @@ function renderUsCityMap(cities) {
     'Sydney|New South Wales':[-33.869,151.209], 'Sydney|Australia':[-33.869,151.209], 'Concord|New South Wales':[-33.847,151.102],
     'Southport|':[-27.968,153.408], 'Melbourne|':[-37.814,144.963], 'Randwick|New South Wales':[-33.915,151.242],
     'Brisbane|Queensland':[-27.47,153.026], 'Bedford Park|South Australia':[-35.023,138.569], 'Caulfield South|Victoria':[-37.895,145.024],
-    'Caulfield South|Australia':[-37.895,145.024], 'Birtinya|Queensland':[-26.744,153.13], 'Macquarie Park|New South Wales':[-33.781,151.122]
+    'Caulfield South|Australia':[-37.895,145.024], 'Birtinya|Queensland':[-26.744,153.13], 'Macquarie Park|New South Wales':[-33.781,151.122],
+    'Utrecht|':[52.091,5.122], 'Milan|':[45.465,9.19], 'Leuven|':[50.88,4.7], 'Ulm|':[48.401,9.987],
+    'Lübeck|':[53.866,10.686], 'Warsaw|':[52.229,21.012], 'Valencia|':[39.47,-0.376], 'Paris|':[48.857,2.352],
+    'Tours|':[47.394,0.684], 'Marseille|':[43.296,5.37], 'London|':[51.507,-0.128], 'Berlin|':[52.52,13.405],
+    'Barcelona|':[41.388,2.17], 'Rostock|':[54.092,12.14], 'Torino|':[45.071,7.687]
   };
   if (!window.L) { map.textContent = 'Map unavailable.'; return; }
   if (!usCityMapInstance) {
@@ -2348,15 +2355,18 @@ async function renderGroupedLandscape(){
 function setDashboardCountryScope(country) {
  dashboardCountryScope=country;
  window.dashboardCountryScope=country;
+ window.dashboardRegionScope=country==='Europe'?'Europe':'';
  if(country)sessionStorage.setItem("dashboard_country_scope",country);else sessionStorage.removeItem("dashboard_country_scope");
  const allTab=document.getElementById('all-dashboard-tab');
  const usTab=document.getElementById('us-dashboard-tab');
  const canadaTab=document.getElementById('canada-dashboard-tab');
  const australiaTab=document.getElementById('australia-dashboard-tab');
+ const europeTab=document.getElementById('europe-dashboard-tab');
  allTab.classList.toggle('is-active',!country); allTab.toggleAttribute('aria-current',!country);
  usTab.classList.toggle('is-active',country==='United States'); usTab.toggleAttribute('aria-current',country==='United States');
  canadaTab.classList.toggle('is-active',country==='Canada'); canadaTab.toggleAttribute('aria-current',country==='Canada');
  australiaTab.classList.toggle('is-active',country==='Australia'); australiaTab.toggleAttribute('aria-current',country==='Australia');
+ europeTab.classList.toggle('is-active',country==='Europe'); europeTab.toggleAttribute('aria-current',country==='Europe');
  if(dashboardExport)dashboardExport.href=`/api/inconsistency/export-excel${dashboardFilterQuery()}`;
  dashboardFilterError.hidden=true;
  Promise.all([loadOverview(),renderGroupedLandscape()]).catch((error)=>{dashboardFilterError.textContent=`Could not refresh the dashboard. Reload the page to retry. ${error.message}`;dashboardFilterError.hidden=false;});
@@ -2365,4 +2375,5 @@ document.getElementById('all-dashboard-tab').addEventListener('click',()=>setDas
 document.getElementById('us-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('United States'));
 document.getElementById('canada-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('Canada'));
 document.getElementById('australia-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('Australia'));
+document.getElementById('europe-dashboard-tab').addEventListener('click',()=>setDashboardCountryScope('Europe'));
 setDashboardCountryScope(dashboardCountryScope);
