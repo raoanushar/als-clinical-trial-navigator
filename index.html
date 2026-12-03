@@ -7,6 +7,7 @@
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600&amp;display=swap" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link rel="stylesheet" href="./design/expert-portal/tokens.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -161,7 +162,7 @@
 <article class="content-card"><p class="eyebrow">Study design</p><h3>Placebo in Interventional Trials</h3><div id="placebo-breakdown" class="phase-pie"></div><p class="subtle dashboard-card-note">Based on saved AI classifications, with expert decisions applied where available. Sham controls count as placebo.</p></article>
 <!-- Archived comparison card: keep its data and filtering code available, but do not show it on the dashboard. -->
 <article class="content-card" id="registry-placebo-card" hidden><p class="eyebrow">CT.gov record</p><h3>Placebo Split from CT.gov</h3><div id="registry-placebo-breakdown" class="dashboard-breakdown"></div><p class="subtle dashboard-card-note">Derived from registered arm types and intervention wording; this is not an AI classification.</p></article>
-<div class="dashboard-side-stack dashboard-location-stack"><article class="content-card"><p class="eyebrow">Top cities</p><h3>US Cities with the Most Studies</h3><div id="dashboard-us-city-map" class="dashboard-us-city-map" hidden></div><div id="dashboard-top-cities"></div></article><article id="international-coverage-card" class="content-card"><p class="eyebrow">International coverage</p><h3>Studies with Sites Outside the US</h3><div id="dashboard-international-countries"></div><p class="subtle dashboard-card-note">A study may be listed in more than one country.</p></article></div>
+<div class="dashboard-side-stack dashboard-location-stack"><article class="content-card"><p class="eyebrow">Top cities</p><h3>US Cities with the Most Studies</h3><div id="dashboard-us-city-map" class="dashboard-us-city-map" hidden></div><p id="dashboard-us-city-map-note" class="subtle dashboard-map-note" hidden>Each marker is a listed city; larger markers indicate more studies.</p><div id="dashboard-top-cities"></div></article><article id="international-coverage-card" class="content-card"><p class="eyebrow">International coverage</p><h3>Studies with Sites Outside the US</h3><div id="dashboard-international-countries"></div><p class="subtle dashboard-card-note">A study may be listed in more than one country.</p></article></div>
 </div>
             <article class="content-card" id="grouped-landscape"><p class="eyebrow">Interventions</p><h3>What’s being studied?</h3><div id="landscape-bars"></div></article>
           </div>
@@ -525,6 +526,7 @@
     </div>
 
     <dialog id="phase-drawer" aria-labelledby="phase-drawer-title"><header><div><h2 id="phase-drawer-title">Trials by phase</h2></div><button id="phase-drawer-close" aria-label="Close results" class="phase-close">×</button></header><div id="phase-drawer-filters"></div><label class="phase-search-label"><input id="phase-drawer-search" type="search" aria-label="Search these trials" placeholder="Search trials…" /></label><p id="phase-drawer-count" role="status"></p><div id="phase-drawer-results"></div></dialog>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="./phase-drawer.js"></script>
     <script src="./chat-ui.js"></script>
     <script src="./app.js"></script>

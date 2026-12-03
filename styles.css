@@ -2176,10 +2176,7 @@ summary { cursor:pointer; font-size:13px; font-weight:600; }
 #study-type-breakdown .status-pie-layout { align-items:start; }
 
 .dashboard-side-stack { display:grid; gap:20px; min-width:0; }
-.dashboard-us-city-map { margin:0; padding:8px 0 2px; }
-.dashboard-us-city-map svg { display:block; width:100%; height:auto; max-height:176px; }
-.us-map-outline { fill:var(--surface-muted); stroke:var(--border); stroke-width:2; stroke-linejoin:round; }
-.us-map-point circle { fill:var(--coral); fill-opacity:.88; stroke:var(--surface); stroke-width:1.5; }
+.dashboard-us-city-map { height:235px; margin:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
 .dashboard-map-note { margin:0; font-size:11px; }
 .dashboard-city-row { display:grid; grid-template-columns:20px 1fr auto; gap:10px; padding:8px 0; font-size:12px; border-bottom:1px solid var(--border); }
 .dashboard-city-row small { color:var(--muted); }

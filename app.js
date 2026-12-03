@@ -530,9 +530,14 @@ function renderOverview(overview) {
 
 }
 
+let usCityMapInstance = null;
+let usCityMarkerLayer = null;
+
 function renderUsCityMap(cities) {
   const map = document.getElementById('dashboard-us-city-map');
+  const note = document.getElementById('dashboard-us-city-map-note');
   map.hidden = !dashboardCountryScope;
+  note.hidden = !dashboardCountryScope;
   if (!dashboardCountryScope) return;
   const coordinates = {
     'Atlanta|Georgia':[33.749,-84.388], 'Baltimore|Maryland':[39.29,-76.612], 'Boston|Massachusetts':[42.36,-71.059],
@@ -542,10 +547,28 @@ function renderUsCityMap(cities) {
     'New York|New York':[40.713,-74.006], 'Philadelphia|Pennsylvania':[39.952,-75.165], 'Phoenix|Arizona':[33.448,-112.074],
     'San Francisco|California':[37.775,-122.419], 'Seattle|Washington':[47.606,-122.332], 'St Louis|Missouri':[38.627,-90.199]
   };
+  if (!window.L) { map.textContent = 'Map unavailable.'; return; }
+  if (!usCityMapInstance) {
+    usCityMapInstance = window.L.map(map, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(usCityMapInstance);
+    usCityMarkerLayer = window.L.layerGroup().addTo(usCityMapInstance);
+  }
+  usCityMarkerLayer.clearLayers();
   const points = cities.map((city) => ({ ...city, coordinates: coordinates[`${city.city}|${city.state}`] })).filter((city) => city.coordinates);
   const max = Math.max(...points.map((city) => city.count), 1);
-  const position = ([lat, lon]) => ({ x: 14 + ((lon + 125) / 59) * 332, y: 12 + ((50 - lat) / 26) * 156 });
-  map.innerHTML = `<svg viewBox="0 0 360 180" role="img" aria-label="Map of U.S. cities with listed studies"><path class="us-map-outline" d="M18 42 41 36 75 44 102 33 133 38 167 31 199 38 233 30 267 43 296 46 322 61 339 86 331 105 347 125 331 147 305 145 283 155 252 145 220 151 190 143 155 151 126 140 95 145 70 135 44 139 24 117 31 94 16 73Z" />${points.map((city) => { const {x,y}=position(city.coordinates); const radius=3+(city.count/max)*6; return `<g class="us-map-point"><title>${escapeHtml(`${city.city}, ${city.state}: ${city.count} studies`)}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" /></g>`; }).join('')}</svg><p class="subtle dashboard-map-note">Larger dots indicate more studies.</p>`;
+  const bounds = [];
+  points.forEach((city) => {
+    const radius = 5 + (city.count / max) * 7;
+    const marker = window.L.circleMarker(city.coordinates, { radius, color: '#fff', weight: 2, fillColor: '#c65342', fillOpacity: .9 });
+    marker.bindTooltip(`${escapeHtml(city.city)}, ${escapeHtml(city.state)} · ${city.count} studies`, { direction: 'top' });
+    marker.addTo(usCityMarkerLayer);
+    bounds.push(city.coordinates);
+  });
+  if (bounds.length) usCityMapInstance.fitBounds(bounds, { padding: [20, 20], maxZoom: 4 });
+  requestAnimationFrame(() => usCityMapInstance.invalidateSize());
 }
 
 function renderDashboardPie(container, counts, ariaLabel, centerLabel, unit = "studies") {
