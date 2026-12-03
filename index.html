@@ -148,17 +148,21 @@
               <h3>Studies by Study Type</h3>
               <div id="study-type-breakdown" class="dashboard-breakdown"></div>
             </article>
+            <div class="dashboard-analytics-stack">
             <article class="content-card">
               <p class="eyebrow">Phase</p>
               <h3>Interventional Trials by Phase</h3>
               <div id="phase-breakdown" class="phase-pie" aria-describedby="phase-footnote"></div>
               <p id="phase-footnote" class="subtle dashboard-card-note">*FDA phases apply to drug and biologic development. Device, behavioral, diagnostic, and similar intervention studies are usually marked not applicable.</p>
             </article>
+<div class="dashboard-side-stack"><article class="content-card dashboard-targeted-populations"><p class="eyebrow">Targeted populations</p><h3>Who trials are designed for</h3><div id="population-breakdown" class="dashboard-breakdown"></div><p id="population-note" class="subtle dashboard-card-note"></p><button id="explore-targeting" class="secondary-button">Explore populations →</button></article></div>
+</div>
+<div class="dashboard-analytics-stack dashboard-design-stack">
 <article class="content-card"><p class="eyebrow">Study design</p><h3>Placebo in Interventional Trials</h3><div id="placebo-breakdown" class="phase-pie"></div><p class="subtle dashboard-card-note">Based on saved AI classifications, with expert decisions applied where available. Sham controls count as placebo.</p></article>
 <!-- Archived comparison card: keep its data and filtering code available, but do not show it on the dashboard. -->
 <article class="content-card" id="registry-placebo-card" hidden><p class="eyebrow">CT.gov record</p><h3>Placebo Split from CT.gov</h3><div id="registry-placebo-breakdown" class="dashboard-breakdown"></div><p class="subtle dashboard-card-note">Derived from registered arm types and intervention wording; this is not an AI classification.</p></article>
-<div class="dashboard-side-stack"><article class="content-card"><p class="eyebrow">Targeted populations</p><h3>Who trials are designed for</h3><div id="population-breakdown" class="dashboard-breakdown"></div><p id="population-note" class="subtle dashboard-card-note"></p><button id="explore-targeting" class="secondary-button">Explore populations →</button></article></div>
-<div class="dashboard-side-stack dashboard-location-stack"><article class="content-card"><p class="eyebrow">Top cities</p><h3>US Cities with the Most Studies</h3><div id="dashboard-top-cities"></div></article><article id="international-coverage-card" class="content-card"><p class="eyebrow">International coverage</p><h3>Studies with Sites Outside the US</h3><div id="dashboard-international-countries"></div><p class="subtle dashboard-card-note">A study may be listed in more than one country.</p></article></div>
+<div class="dashboard-side-stack dashboard-location-stack"><article class="content-card"><p class="eyebrow">Top cities</p><h3>US Cities with the Most Studies</h3><div id="dashboard-us-city-map" class="dashboard-us-city-map" hidden></div><div id="dashboard-top-cities"></div></article><article id="international-coverage-card" class="content-card"><p class="eyebrow">International coverage</p><h3>Studies with Sites Outside the US</h3><div id="dashboard-international-countries"></div><p class="subtle dashboard-card-note">A study may be listed in more than one country.</p></article></div>
+</div>
             <article class="content-card" id="grouped-landscape"><p class="eyebrow">Interventions</p><h3>What’s being studied?</h3><div id="landscape-bars"></div></article>
           </div>
 

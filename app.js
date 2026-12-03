@@ -430,6 +430,7 @@ function renderOverview(overview) {
     : 'Includes recruiting, active—not recruiting, not yet recruiting, and available expanded-access records. Active—not recruiting studies are not accepting new participants. Turn off to show all statuses.';
   document.getElementById('international-coverage-card').hidden = Boolean(dashboardCountryScope);
   document.getElementById('dashboard-top-cities').innerHTML=(stats.topUsCities||[]).map((city,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml([city.city,city.state].filter(Boolean).join(', '))}</span><b>${city.count}</b></div>`).join('')||'<p class="subtle">No listed US cities in this scope.</p>';
+  renderUsCityMap(stats.topUsCities || []);
   document.getElementById('dashboard-international-countries').innerHTML=(stats.internationalCountryCounts||[]).map((country,index)=>`<div class="dashboard-city-row"><small>${index+1}</small><span>${escapeHtml(country.country)}</span><button type="button" class="dashboard-country-count" data-dashboard-country="${escapeHtml(country.country)}" aria-label="View ${country.count} studies with sites in ${escapeHtml(country.country)}">${country.count}</button></div>`).join('')||'<p class="subtle">No listed sites outside the US in this scope.</p>';
   document.querySelectorAll('[data-dashboard-country]').forEach((button)=>button.addEventListener('click',()=>window.openCountryDrawer(button.dataset.dashboardCountry, dashboardActiveOnly.checked)));
   const syncedAt = new Date(overview.syncedAt);
@@ -527,6 +528,24 @@ function renderOverview(overview) {
   };
   renderRecentTrials();
 
+}
+
+function renderUsCityMap(cities) {
+  const map = document.getElementById('dashboard-us-city-map');
+  map.hidden = !dashboardCountryScope;
+  if (!dashboardCountryScope) return;
+  const coordinates = {
+    'Atlanta|Georgia':[33.749,-84.388], 'Baltimore|Maryland':[39.29,-76.612], 'Boston|Massachusetts':[42.36,-71.059],
+    'Chicago|Illinois':[41.878,-87.63], 'Dallas|Texas':[32.777,-96.797], 'Durham|North Carolina':[35.994,-78.899],
+    'Houston|Texas':[29.76,-95.37], 'Jacksonville|Florida':[30.332,-81.656], 'La Jolla|California':[32.832,-117.271],
+    'Los Angeles|California':[34.052,-118.244], 'Miami|Florida':[25.762,-80.192], 'Minneapolis|Minnesota':[44.978,-93.265],
+    'New York|New York':[40.713,-74.006], 'Philadelphia|Pennsylvania':[39.952,-75.165], 'Phoenix|Arizona':[33.448,-112.074],
+    'San Francisco|California':[37.775,-122.419], 'Seattle|Washington':[47.606,-122.332], 'St Louis|Missouri':[38.627,-90.199]
+  };
+  const points = cities.map((city) => ({ ...city, coordinates: coordinates[`${city.city}|${city.state}`] })).filter((city) => city.coordinates);
+  const max = Math.max(...points.map((city) => city.count), 1);
+  const position = ([lat, lon]) => ({ x: 14 + ((lon + 125) / 59) * 332, y: 12 + ((50 - lat) / 26) * 156 });
+  map.innerHTML = `<svg viewBox="0 0 360 180" role="img" aria-label="Map of U.S. cities with listed studies"><path class="us-map-outline" d="M18 42 41 36 75 44 102 33 133 38 167 31 199 38 233 30 267 43 296 46 322 61 339 86 331 105 347 125 331 147 305 145 283 155 252 145 220 151 190 143 155 151 126 140 95 145 70 135 44 139 24 117 31 94 16 73Z" />${points.map((city) => { const {x,y}=position(city.coordinates); const radius=3+(city.count/max)*6; return `<g class="us-map-point"><title>${escapeHtml(`${city.city}, ${city.state}: ${city.count} studies`)}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(1)}" /></g>`; }).join('')}</svg><p class="subtle dashboard-map-note">Larger dots indicate more studies.</p>`;
 }
 
 function renderDashboardPie(container, counts, ariaLabel, centerLabel, unit = "studies") {
